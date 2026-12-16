@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14 # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Set up
+        run: ./scripts/setup.sh -y
+
+      - name: Test
+        run: make test
+
+      - name: Build
+        run: make dist VERSION=${{ github.ref_name }}
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
