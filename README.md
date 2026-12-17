@@ -1,8 +1,8 @@
-<p align="center"><img src="build/appicon.png" alt="NBTEditor icon" width="160"></p>
-
 # NBTEditor
 
-A Mac app for browsing Minecraft Java saves and editing `.dat` files. It's built with Go and [Wails](https://wails.io).
+A Mac app for browsing Minecraft Java saves and editing `.dat` files, similar to NBT Explorer for Windows. It's built with Go and [Wails](https://wails.io).
+
+<p align="center"><img src="build/appicon.png" alt="NBTEditor icon" width="160"></p>
 
 This README covers installing, building and releasing. It **only supports Apple Silicon Macs** (M1 or newer).
 

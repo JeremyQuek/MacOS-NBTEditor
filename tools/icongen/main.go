@@ -1,4 +1,4 @@
-// Command icongen draws the app icon: a block with a name tag hanging off it.
+// Command icongen draws the app icon: a block with a wrench beside it.
 //
 //	go run . -o ../../build/appicon.png
 package main
@@ -89,6 +89,48 @@ func circle(c pt, rad float64) func(r *vector.Rasterizer) {
 	}
 }
 
+// wrenchOutline is an open-end wrench with its head centred on the origin
+// and the handle along +x: head radius r, jaw half-width w and depth d,
+// handle half-width hw ending at x = length.
+func wrenchOutline(r, w, d, hw, length float64) []pt {
+	arc := func(c pt, rad, from, to float64, steps int) []pt {
+		out := make([]pt, 0, steps+1)
+		for i := 0; i <= steps; i++ {
+			a := (from + (to-from)*float64(i)/float64(steps)) * math.Pi / 180
+			out = append(out, pt{c.x + rad*math.Cos(a), c.y + rad*math.Sin(a)})
+		}
+		return out
+	}
+	deg := func(v float64) float64 { return v * 180 / math.Pi }
+	neck := deg(math.Asin(hw / r)) // where the handle meets the head
+	jaw := deg(math.Asin(w / r))   // where the jaw opens
+	jx := -math.Sqrt(r*r - w*w)
+
+	var p []pt
+	p = append(p, pt{math.Sqrt(r*r - hw*hw), -hw}, pt{length, -hw})
+	p = append(p, arc(pt{length, 0}, hw, -90, 90, 16)...) // rounded handle end
+	p = append(p, pt{math.Sqrt(r*r - hw*hw), hw})
+	p = append(p, arc(pt{0, 0}, r, neck, 180-jaw, 24)...)
+	p = append(p, pt{jx + d, w}, pt{jx + d, -w}) // the jaw
+	p = append(p, arc(pt{0, 0}, r, 180+jaw, 360-neck, 24)...)
+	return p
+}
+
+// wrenchArc is a thin crescent just inside the head's edge, for a highlight.
+func wrenchArc(r, from, to float64) []pt {
+	var p []pt
+	for i := 0; i <= 20; i++ {
+		a := (from + (to-from)*float64(i)/20) * math.Pi / 180
+		p = append(p, pt{r * math.Cos(a), r * math.Sin(a)})
+	}
+	for i := 20; i >= 0; i-- {
+		a := (from + (to-from)*float64(i)/20) * math.Pi / 180
+		t := 1 - math.Abs(float64(i)-10)/10 // thickest in the middle
+		p = append(p, pt{(r - 7*t) * math.Cos(a), (r - 7*t) * math.Sin(a)})
+	}
+	return p
+}
+
 // squircle approximates the macOS app-icon shape.
 func squircle(x0, y0, x1, y1, rad float64) func(r *vector.Rasterizer) {
 	return roundedPoly(rad*1.6, pt{x0, y0}, pt{x1, y0}, pt{x1, y1}, pt{x0, y1})
@@ -156,36 +198,38 @@ func main() {
 	// Edge highlight where the faces meet.
 	fill(img, solid(alpha(hex(0xFFFFFF), 0.18)), poly(pt{mid.x - 2, mid.y}, pt{mid.x + 2, mid.y}, pt{bottom.x + 2, bottom.y}, pt{bottom.x - 2, bottom.y}))
 
-	// Name tag hanging from the block's corner by a string.
-	tagAt, tagRot := pt{648, 690}, -24.0
-	tw, th, point := 330.0, 178.0, 78.0
-	outline := []pt{{-tw/2 + point, -th / 2}, {tw / 2, -th / 2}, {tw / 2, th / 2}, {-tw/2 + point, th / 2}, {-tw / 2, 0}}
-	hole := transform(tagAt, tagRot, pt{-tw/2 + 52, 0})[0]
+	// Open-end wrench leaning against the block's right face.
+	const (
+		headR, jawW, jawD, handleW, handleLen = 84.0, 30.0, 58.0, 30.0, 360.0
+		rim                                   = 7.0 // bevel width
+	)
+	at, rot := pt{676, 548}, 128.0
+	place := func(pts ...pt) []pt { return transform(at, rot, pts...) }
 
-	shadow := transform(pt{tagAt.x + 16, tagAt.y + 22}, tagRot, outline...)
-	fill(img, solid(alpha(hex(0x000000), 0.30)), roundedPoly(22, shadow...))
-	fill(img, gradient(hex(0xFBF4E4), hex(0xEADBBE), tagAt.y-th, tagAt.y+th), roundedPoly(22, transform(tagAt, tagRot, outline...)...))
-	fill(img, solid(hex(0x1B2E23)), circle(hole, 19))
-	// String from the block's lower-right corner to the tag's hole.
-	anchor := pt{rightLow.x - 18, rightLow.y - 2}
-	sw := 7.0
-	fill(img, solid(hex(0xE9DDC4)), poly(
-		pt{anchor.x - sw/2, anchor.y}, pt{anchor.x + sw/2, anchor.y},
-		pt{hole.x + sw/2, hole.y}, pt{hole.x - sw/2, hole.y}))
+	outer := wrenchOutline(headR, jawW, jawD, handleW, handleLen)
+	// The face sits inside the rim; keep the jaw floor moving inward too.
+	jx := func(r, w float64) float64 { return -math.Sqrt(r*r - w*w) }
+	innerD := jx(headR, jawW) + jawD + rim - jx(headR-rim, jawW+rim)
+	inner := wrenchOutline(headR-rim, jawW+rim, innerD, handleW-rim, handleLen-rim)
 
-	fill(img, solid(hex(0xE9DDC4)), circle(pt{anchor.x, anchor.y}, 9))
-	fill(img, solid(hex(0xE9DDC4)), circle(hole, 8))
+	fill(img, solid(alpha(hex(0x000000), 0.32)), poly(transform(pt{at.x + 18, at.y + 24}, rot, outer...)...))
+	fill(img, solid(hex(0xCDB68C)), poly(place(outer...)...))                             // rim
+	fill(img, gradient(hex(0xFFF9EC), hex(0xEADBBE), 440, 820), poly(place(inner...)...)) // face
 
-	// Two "key: value" lines on the tag.
-	for i, line := range []struct{ key, val float64 }{{70, 110}, {48, 140}} {
-		y := -28.0 + float64(i)*56
-		kx := -tw/2 + point + 18
-		fill(img, solid(hex(0x3F7F45)), roundedPoly(9, transform(tagAt, tagRot,
-			pt{kx, y - 10}, pt{kx + line.key, y - 10}, pt{kx + line.key, y + 10}, pt{kx, y + 10})...))
-		vx := kx + line.key + 18
-		fill(img, solid(hex(0xB59C74)), roundedPoly(9, transform(tagAt, tagRot,
-			pt{vx, y - 10}, pt{vx + line.val, y - 10}, pt{vx + line.val, y + 10}, pt{vx, y + 10})...))
-	}
+	// Recessed groove along the handle, with a light lower lip.
+	groove := []pt{{150, -9}, {handleLen - 70, -9}, {handleLen - 70, 9}, {150, 9}}
+	fill(img, solid(hex(0xD8C49E)), roundedPoly(9, place(groove...)...))
+	grooveLip := []pt{{154, 4}, {handleLen - 74, 4}, {handleLen - 74, 9}, {154, 9}}
+	fill(img, solid(alpha(hex(0xFFFFFF), 0.55)), roundedPoly(3, place(grooveLip...)...))
+
+	// Hanging hole near the end of the handle.
+	hole := place(pt{handleLen - 32, 0})[0]
+	fill(img, solid(hex(0xCDB68C)), circle(hole, 14))
+	fill(img, solid(hex(0x1C2F24)), circle(hole, 10))
+
+	// Highlight along the head's upper curve.
+	shine := wrenchArc(headR-rim-6, 205, 300)
+	fill(img, solid(alpha(hex(0xFFFFFF), 0.6)), poly(place(shine...)...))
 
 	f, err := os.Create(*out)
 	if err != nil {
