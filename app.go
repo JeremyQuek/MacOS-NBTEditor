@@ -231,6 +231,11 @@ func (a *App) Reveal(path string) error {
 	return exec.Command("open", "-R", path).Run()
 }
 
+// OpenInFinder opens the folder at path in a Finder window.
+func (a *App) OpenInFinder(path string) error {
+	return exec.Command("open", path).Run()
+}
+
 // RevealBackups opens the backups folder in Finder.
 func (a *App) RevealBackups() error {
 	if err := os.MkdirAll(a.backupDir(), 0o755); err != nil {

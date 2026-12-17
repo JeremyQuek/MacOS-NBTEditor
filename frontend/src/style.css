@@ -129,6 +129,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   text-overflow: ellipsis;
 }
 .titlebar .spacer { flex: 1; }
+.path-btns { display: flex; gap: 2px; flex: none; }
 .titlebar .tools { display: flex; align-items: center; gap: 8px; flex: none; }
 
 /* ---------- Controls ---------- */
@@ -404,6 +405,7 @@ body.dragging .dropzone svg { color: var(--accent); }
 .group { margin-bottom: 26px; }
 .group-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
 .group-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.group-head .path-btns { align-self: center; }
 .group-head small {
   color: var(--muted);
   overflow: hidden;

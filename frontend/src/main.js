@@ -43,6 +43,8 @@ const ICONS = {
   warn: '<path d="M8 2l6.5 11.5h-13z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".85" fill="currentColor"/>',
   expand: '<path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 2.5h8M4 13.5h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
   collapse: '<path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 2.5h8M4 13.5h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+  copy: '<rect x="5.25" y="5.25" width="8" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.75 5.25V3.5c0-.83-.67-1.5-1.5-1.5H4.25c-.83 0-1.5.67-1.5 1.5v6.5c0 .83.67 1.5 1.5 1.5h1" fill="none" stroke="currentColor" stroke-width="1.3"/>',
+  reveal: '<path d="M6.5 3H3.75c-.83 0-1.5.67-1.5 1.5v7.75c0 .83.67 1.5 1.5 1.5h7.75c.83 0 1.5-.67 1.5-1.5V9.5 M9 2.25h4.75V7 M13.5 2.5L7.5 8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
   globe: '<path d="M3 5.5L8 3l5 2.5v5L8 13l-5-2.5z M3 5.5L8 8l5-2.5 M8 8v5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>',
 };
 
@@ -348,6 +350,27 @@ function starButton(folder) {
   }, icon(on ? 'starOn' : 'star'));
 }
 
+// Open-in-Finder and copy-path buttons for a folder.
+function pathButtons(path, { missing = false } = {}) {
+  return [
+    missing ? null : h('button', {
+      class: 'icon-btn', title: 'Open in Finder',
+      onclick: async (e) => {
+        e.stopPropagation();
+        try { await api.OpenInFinder(path); } catch (err) { toast(errText(err), { kind: 'error' }); }
+      },
+    }, icon('reveal')),
+    h('button', {
+      class: 'icon-btn', title: 'Copy folder path',
+      onclick: async (e) => {
+        e.stopPropagation();
+        if (await rt.ClipboardSetText(path)) toast('Copied folder path', { kind: 'ok', timeout: 1500 });
+        else toast('Couldn\'t copy the path', { kind: 'error' });
+      },
+    }, icon('copy')),
+  ];
+}
+
 // ---------- 1. File selector
 
 function renderHome() {
@@ -417,6 +440,7 @@ function menuItem(path, label, { missing = false, removable = false } = {}) {
   },
   h('div', { class: 'text' }, h('b', {}, label), h('small', {}, `\u200E${tildify(path)}`)),
   missing ? h('span', { class: 'badge' }, 'Not found') : null,
+  h('div', { class: 'path-btns' }, ...pathButtons(path, { missing })),
   h('div', { class: 'row-actions' },
     starButton(path),
     removable ? h('button', {
@@ -442,7 +466,7 @@ function renderBrowse() {
     h('button', { class: 'btn ghost', onclick: goHome, title: 'Back to folders' }, icon('back'), 'Folders'),
     title(basename(folder), `‎${tildify(folder)}`),
     h('div', { class: 'tools' },
-      starButton(folder),
+      h('div', { class: 'path-btns' }, ...pathButtons(folder), starButton(folder)),
       searchBox('Search worlds and files', state.browseQuery, (v) => { state.browseQuery = v; renderBrowseBody(); })));
 
   $main.append(h('div', { class: 'browse', id: 'browse-body' }));
@@ -464,7 +488,8 @@ function renderBrowse() {
       if (!worlds.length) continue;
       out.push(h('section', { class: 'group' },
         groups.length > 1 || g.instance ? h('div', { class: 'group-head' },
-          h('h2', {}, g.instance), h('small', {}, `‎${tildify(g.savesDir)}`)) : null,
+          h('h2', {}, g.instance), h('small', {}, `‎${tildify(g.savesDir)}`),
+          h('div', { class: 'path-btns' }, ...pathButtons(g.savesDir))) : null,
         h('div', { class: 'worlds' }, worlds)));
     }
     if (!out.length) out.push(h('div', { class: 'empty-note' }, `No worlds or files match “${state.browseQuery}”.`));
