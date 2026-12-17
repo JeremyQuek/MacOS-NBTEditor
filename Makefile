@@ -10,13 +10,16 @@ DIST_ZIP   := dist/$(APP_NAME)-$(VERSION)-macos-arm64.zip
 SIGN_TMP   := $(or $(TMPDIR),/tmp/)$(APP_NAME)-sign
 
 .DEFAULT_GOAL := help
-.PHONY: help setup dev test build dist icon clean check-wails
+.PHONY: help precheck setup dev test build dist icon clean check-wails
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*## "}; {printf "  make %-8s %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*## "}; {printf "  make %-9s %s\n", $$1, $$2}'
 
-setup: ## First-time setup: check basics, install project dependencies
+precheck: ## Check system requirements (macOS, Xcode tools, Homebrew, Go)
+	@./scripts/precheck.sh
+
+setup: ## Install project dependencies (Wails CLI, Go packages)
 	@./scripts/setup.sh
 
 dev: check-wails ## Run the app with live reload

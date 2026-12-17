@@ -8,8 +8,8 @@ This README covers installing, building and releasing. It **only supports Apple 
 
 - [Installing a release](#installing-a-release)
 - [Building from source](#building-from-source)
-  - [1. Install the basics](#1-install-the-basics)
-  - [2. Run the setup script](#2-run-the-setup-script)
+  - [1. Check the system requirements (`precheck.sh`)](#1-check-the-system-requirements-prechecksh)
+  - [2. Install the project dependencies (`setup.sh`)](#2-install-the-project-dependencies-setupsh)
   - [3. Run and build](#3-run-and-build)
 - [Manual setup without the script](#manual-setup-without-the-script)
 - [Testing](#testing)
@@ -44,22 +44,56 @@ NBTEditor keeps its settings and a backup of every file you save in `~/Library/A
 
 ## Building from source
 
-### Requirements
+<summary><h3>Option 1: Single Command</h3></summary>
+<details>
 
-| | Requirement | Who installs it |
-|---|---|---|
-| Basic | macOS 11 or newer, Apple Silicon | — |
-| Basic | Xcode Command Line Tools (**not** the full Xcode app) | You |
-| Basic | [Homebrew](https://brew.sh) | You |
-| Basic | Go 1.22 or newer | You |
-| Project | Wails CLI v2.10.2 | Setup script (asks first) |
-| Project | Go module packages | Setup script (asks first) |
+Running this will build the entire app into your root project dir
 
-You don't need Node.js or npm. The interface is plain HTML/JS in `frontend/src/` with no build step.
+```sh
+# From project root
+./scripts/build-app.sh
+```
+If the any dependency is marked ✗, exit the build process first and install it using the **Install Guide** below then re-run the script
 
-### 1. Install the basics
+</details>
 
-Skip any step you've already done. The setup script checks all of them.
+<summary><h3>Option 2: Step by Step Guide</h3></summary>
+<details>
+
+Start by running the precheck:
+
+```sh
+git clone <this repo's URL> nbteditor
+cd nbteditor
+./scripts/precheck.sh     # or: make precheck
+```
+
+`precheck.sh` checks the system-wide tools the build needs. It **doesn't install anything**. For each check it prints ✓, or ✗ with the command to install the missing item:
+
+### 1. System requirements
+
+- macOS 11 or newer, on Apple Silicon
+- Xcode Command Line Tools (**not** the full Xcode app)
+- [Homebrew](https://brew.sh)
+- Go 1.22 or newer
+
+**Example Output**
+```
+Checking system requirements…
+  ✓ macOS 14.6 (Apple Silicon)
+  ✓ Xcode Command Line Tools (/Library/Developer/CommandLineTools)
+  ✗ Homebrew not found
+    → Install it:  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  ✓ Go 1.25.3
+```
+
+Install the items marked ✗ using the guide below, then run ./scripts/precheck.sh again.
+
+<summary><h3>System Installation Guide</h3></summary>
+<details>
+<br>
+
+Install anything marked ✗ separately, using the steps below, then run the precheck again until everything passes. Skip any step you've already done.
 
 **Xcode Command Line Tools.** These provide the C compiler Wails needs, plus `git`, `make` and `codesign`:
 
@@ -82,37 +116,39 @@ echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
 eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
-**Go:**
+**Go** (needs Homebrew first):
 
 ```sh
 brew install go
 go version   # should print go1.22 or newer
 ```
 
-### 2. Run the setup script
+**macOS.** If your macOS is older than 11, update it from **System Settings → General → Software Update**. Intel Macs aren't supported.
+
+</details>
+
+### 2. Install the project dependencies (`setup.sh`)
+
+Once the precheck passes, install what's specific to this project:
 
 ```sh
-git clone <this repo's URL> nbteditor
-cd nbteditor
 ./scripts/setup.sh        # or: make setup
 ```
 
-The script works in two parts:
+`setup.sh` runs the precheck again first, and stops if anything is missing. Then it asks before installing each item (y/N, default **no**):
 
-1. **It checks the basics:** macOS version, Apple Silicon, Command Line Tools, Homebrew and Go. If one is missing, it stops, prints the command to install it, and asks you to re-run it.
-2. **It asks before installing anything** (y/N, default **no**):
-   - the Wails CLI (`v2.10.2`, installed into `~/go/bin`)
-   - a line in `~/.zshrc` that adds `~/go/bin` to your PATH (asked only if it's missing)
-   - the project's Go packages (`go mod download`)
+| Item | What **y** does |
+|---|---|
+| Wails CLI v2.10.2 | `go install …/wails@v2.10.2`, into `~/go/bin` |
+| `~/go/bin` on your PATH (asked only if it's missing) | Adds one line to `~/.zshrc` |
+| Go module packages | `go mod download` |
+
+You don't need Node.js or npm. The interface is plain HTML/JS in `frontend/src/` with no build step.
 
 Example run:
 
 ```
-Checking basics…
-  ✓ macOS 14.6 (Apple Silicon)
-  ✓ Xcode Command Line Tools (/Library/Developer/CommandLineTools)
-  ✓ Homebrew 4.4.0
-  ✓ Go 1.25.3
+✓ System requirements met (./scripts/precheck.sh)
 
 Project dependencies…
   Wails CLI v2.10.2 not found. Install it? [y/N] y
@@ -125,15 +161,14 @@ Project dependencies…
 All set. Next:  make dev
 ```
 
-Use `./scripts/setup.sh -y` to answer yes to every question.
-
-You can run it as often as you like. Anything already installed is skipped.
+Use `./scripts/setup.sh -y` to answer yes to every question. You can run either script as often as you like; anything already installed is skipped.
 
 ### 3. Run and build
 
 | Command | What it does |
 |---|---|
 | `make` | Lists the commands |
+| `make precheck` | Runs `./scripts/precheck.sh` |
 | `make setup` | Runs `./scripts/setup.sh` |
 | `make dev` | Runs the app in a window, reloading when you change the frontend or Go code |
 | `make test` | Runs the Go tests |
@@ -154,20 +189,7 @@ open build/bin/NBTEditor.app
 
 **About the version.** The version in the zip's file name comes from `git describe`, so tag a commit (for example `git tag v0.1.0`) to get a clean name. You can also set it yourself with `make dist VERSION=v0.1.0`. The version shown in the app's About window comes from `info.productVersion` in `wails.json`.
 
----
-
-## Manual setup without the script
-
-After installing the basics in [step 1](#1-install-the-basics):
-
-```sh
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
-echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
-go mod download
-wails doctor       # optional: Wails checks its own requirements
-wails dev          # same as make dev
-wails build -platform darwin/arm64   # same as make build, without signing
-```
+</details>
 
 ---
 
@@ -244,6 +266,6 @@ The app isn't signed with an Apple Developer ID or notarized. Users need the **O
 
 **`codesign --verify` on `build/bin/NBTEditor.app` says `Disallowed xattr com.apple.FinderInfo`.** The project is in a folder synced by iCloud Drive (for example Desktop or Documents), and iCloud added an attribute after the build. The app still runs on your Mac, and `make dist` leaves the attribute out of the zip. To avoid it entirely, keep the project in a folder iCloud doesn't sync.
 
-**The setup script says Apple Silicon is required.** Intel Macs aren't supported.
+**The precheck says Apple Silicon is required.** Intel Macs aren't supported.
 
 **The app opens and then closes right away, or macOS says it's "damaged".** It's still quarantined. Run the `xattr` command in [Installing a release](#installing-a-release).

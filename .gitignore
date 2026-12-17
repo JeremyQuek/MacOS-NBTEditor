@@ -6,3 +6,4 @@ dist/
 frontend/wailsjs/
 
 .DS_Store
+/NBTEditor.app
