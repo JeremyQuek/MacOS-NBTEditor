@@ -11,7 +11,6 @@ This README covers installing, building and releasing. It **only supports Apple 
   - [1. Check the system requirements (`precheck.sh`)](#1-check-the-system-requirements-prechecksh)
   - [2. Install the project dependencies (`setup.sh`)](#2-install-the-project-dependencies-setupsh)
   - [3. Run and build](#3-run-and-build)
-- [Manual setup without the script](#manual-setup-without-the-script)
 - [Testing](#testing)
 - [Releasing](#releasing)
 - [Project layout](#project-layout)
