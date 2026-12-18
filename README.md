@@ -5,7 +5,7 @@ A Mac app for browsing Minecraft Java saves and editing `.dat` files, similar to
 <p align="center"><img src="build/appicon.png" alt="NBTEditor icon" width="160"></p>
 
 <h3 align="center">Preview of App</h3>
-<p align="center"><img src="assets/main_menu.png" alt="NBTEditor main menu" width="600"></p>
+<p align="center"><img src="assets/main_menu1.png" alt="NBTEditor main menu" width="600"></p>
 
 This README covers installing, building and releasing. It **only supports Apple Silicon Macs** (M1 or newer).
 
