@@ -51,7 +51,7 @@ Running this will clone the repo and build the entire app into your current dire
 ```sh
 git clone https://github.com/JeremyQuek/MacOS-NBTEditor nbteditor && cd nbteditor && ./scripts/build-app.sh
 ```
-If any dependency is marked ✗, the script stops before building anything. Install the missing items using the **Install Guide** below, then run only the script again from the `nbteditor` folder (don't clone again):
+If any dependency is marked ✗, the script stops before building anything. Install the missing items using the **suggested install command or the Install Guide** below, then run only the script again from the `nbteditor` folder (don't clone again):
 
 ```sh
 ./scripts/build-app.sh
