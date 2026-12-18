@@ -212,7 +212,7 @@ To regenerate the files in `testdata/`, run `go test ./internal/nbt -run TestFix
 
 ## Releasing
 
-Releases are built on GitHub's Apple Silicon machines (`macos-14`) by [`.github/workflows/release.yml`](.github/workflows/release.yml). To publish one:
+Releases are built on GitHub's Apple Silicon machines (`macos-latest`) by [`.github/workflows/release.yml`](.github/workflows/release.yml). To publish one:
 
 ```sh
 git tag v0.1.0
