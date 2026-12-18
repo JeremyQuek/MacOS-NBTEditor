@@ -47,11 +47,10 @@ NBTEditor keeps its settings and a backup of every file you save in `~/Library/A
 <summary><h3>Option 1: Single Command</h3></summary>
 <details>
 
-Running this will build the entire app into your root project dir
+Running this will clone the repo and build the entire app into your current directory
 
 ```sh
-# From project root
-./scripts/build-app.sh
+git clone https://github.com/JeremyQuek/MacOS-NBTEditor nbteditor && cd nbteditor && ./scripts/build-app.sh
 ```
 If the any dependency is marked ✗, exit the build process first and install it using the **Install Guide** below then re-run the script
 
@@ -63,7 +62,7 @@ If the any dependency is marked ✗, exit the build process first and install it
 Start by running the precheck:
 
 ```sh
-git clone <this repo's URL> nbteditor
+git clone https://github.com/JeremyQuek/MacOS-NBTEditor nbteditor
 cd nbteditor
 ./scripts/precheck.sh     # or: make precheck
 ```
